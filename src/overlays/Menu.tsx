@@ -4,10 +4,21 @@ import { Check, ChevronRight, MoreHorizontal, type LucideIcon } from "lucide-rea
 import { cn } from "../lib/cn";
 import { useOverlayStack } from "./Modal";
 import { IconButton } from "../primitives/IconButton";
+import { Kbd } from "../primitives/Kbd";
 
 export type MenuEntry =
-  | { type: "item"; key: string; label: string; icon?: LucideIcon; onSelect: () => void; danger?: boolean; disabled?: boolean }
-  | { type: "checkbox-item"; key: string; label: string; checked: boolean; onSelect: () => void; disabled?: boolean }
+  | {
+      type: "item";
+      key: string;
+      label: string;
+      icon?: LucideIcon;
+      /** Shortcut shown as keycaps, right-aligned, e.g. `"Ctrl+Shift+F"`. */
+      shortcut?: string;
+      onSelect: () => void;
+      danger?: boolean;
+      disabled?: boolean;
+    }
+  | { type: "checkbox-item"; key: string; label: string; checked: boolean; shortcut?: string; onSelect: () => void; disabled?: boolean }
   | { type: "submenu"; key: string; label: string; icon?: LucideIcon; items: MenuEntry[] }
   | { type: "separator"; key: string }
   | { type: "label"; key: string; label: string };
@@ -125,7 +136,8 @@ function MenuItems({ items, onDone }: { items: MenuEntry[]; onDone: () => void }
           >
             {it.type === "checkbox-item" && <span className="w-3 shrink-0 text-accent">{it.checked && <Check className="h-3 w-3" />}</span>}
             {Icon && <Icon className={cn("h-3.5 w-3.5 shrink-0", danger ? "text-danger" : "text-text-muted")} />}
-            <span className="truncate">{it.label}</span>
+            <span className={cn("truncate", it.shortcut && "flex-1")}>{it.label}</span>
+            {it.shortcut && <Kbd keys={[it.shortcut]} className="ml-4 shrink-0" />}
           </button>
         );
       })}

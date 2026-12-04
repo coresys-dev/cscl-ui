@@ -128,7 +128,7 @@ pnpm add marked @tiptap/core @tiptap/react @tiptap/pm @tiptap/starter-kit @tipta
 The package is distributed from Git, by tag:
 
 ```bash
-pnpm add github:coresys-dev/cscl-ui#v2.0.0
+pnpm add github:coresys-dev/cscl-ui#v2.2.0
 ```
 
 ```bash
@@ -220,7 +220,7 @@ import { Pencil, Trash2 } from "lucide-react";
 function Row({ name }: { name: string }) {
   const menu = useContextMenu();
   const items: MenuEntry[] = [
-    { type: "item", key: "rename", label: "Rename", icon: Pencil, onSelect: () => {} },
+    { type: "item", key: "rename", label: "Rename", icon: Pencil, shortcut: "F2", onSelect: () => {} },
     { type: "separator", key: "s" },
     { type: "item", key: "delete", label: "Delete", icon: Trash2, danger: true, onSelect: () => {} },
   ];
