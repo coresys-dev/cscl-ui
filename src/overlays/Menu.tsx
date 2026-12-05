@@ -44,26 +44,32 @@ export interface MenuProps {
 export function Menu({ x, y, items, onClose, align = "start" }: MenuProps) {
   useOverlayStack(onClose);
   const ref = useRef<HTMLDivElement>(null);
-  const [pos, setPos] = useState({ left: x, top: y, visible: false });
+  const [pos, setPos] = useState<{ left: number; top: number; visible: boolean; maxHeight?: number }>({ left: x, top: y, visible: false });
 
   useLayoutEffect(() => {
     const el = ref.current;
     if (!el) return;
     const r = el.getBoundingClientRect();
+    // Taller than the window: cap it and let it scroll.
+    const room = window.innerHeight - 2 * EDGE;
+    const height = Math.min(r.height, room);
     let left = align === "end" ? x - r.width : x;
     let top = y;
     left = Math.max(EDGE, Math.min(left, window.innerWidth - r.width - EDGE));
-    if (top + r.height > window.innerHeight - EDGE) top = Math.max(EDGE, y - r.height);
-    setPos({ left, top, visible: true });
+    if (top + height > window.innerHeight - EDGE) top = y - height >= EDGE ? y - height : Math.max(EDGE, window.innerHeight - height - EDGE);
+    setPos({ left, top, visible: true, maxHeight: r.height > room ? room : undefined });
     el.querySelector<HTMLElement>(ITEMS)?.focus();
   }, [x, y, align]);
 
   useEffect(() => {
-    // A scrolling list's own `scroll` doesn't bubble: only the capture phase sees it.
-    window.addEventListener("scroll", onClose, true);
+    // A scrolling list's own `scroll` doesn't bubble: only the capture phase sees it. The menu's own scroll keeps it open.
+    const onScroll = (e: Event) => {
+      if (!ref.current?.contains(e.target as Node)) onClose();
+    };
+    window.addEventListener("scroll", onScroll, true);
     window.addEventListener("resize", onClose);
     return () => {
-      window.removeEventListener("scroll", onClose, true);
+      window.removeEventListener("scroll", onScroll, true);
       window.removeEventListener("resize", onClose);
     };
   }, [onClose]);
@@ -81,7 +87,8 @@ export function Menu({ x, y, items, onClose, align = "start" }: MenuProps) {
       <div
         ref={ref}
         role="menu"
-        style={{ left: pos.left, top: pos.top, visibility: pos.visible ? "visible" : "hidden", transformOrigin: align === "end" ? "top right" : "top left" }}
+        // shortcut: a scrolling menu clips its submenus (overflow), fine while long menus have none; upgrade to fixed-positioned submenus if one does.
+        style={{ left: pos.left, top: pos.top, maxHeight: pos.maxHeight, overflowY: pos.maxHeight ? "auto" : undefined, visibility: pos.visible ? "visible" : "hidden", transformOrigin: align === "end" ? "top right" : "top left" }}
         className="animate-menu-in fixed z-50 min-w-[200px] max-w-xs rounded-lg border border-border bg-surface p-1 shadow-float"
         onKeyDown={(e) => moveFocus(e, ref.current)}
       >
