@@ -111,7 +111,28 @@ function moveFocus(e: React.KeyboardEvent, root: HTMLElement | null) {
   list[next]?.focus();
 }
 
+/** How long an open submenu survives the pointer leaving it, so a diagonal move toward it
+ * (across a sibling row or the gap) does not close it. Native menus use about the same. */
+const SUBMENU_GRACE_MS = 300;
+
 function MenuItems({ items, onDone }: { items: MenuEntry[]; onDone: () => void }) {
+  // One open submenu per level; hovering changes it only after the grace delay (hover intent).
+  const [openKey, setOpenKey] = useState<string | null>(null);
+  const timer = useRef<ReturnType<typeof setTimeout>>(undefined);
+  useEffect(() => () => clearTimeout(timer.current), []);
+  const later = (key: string | null) => {
+    clearTimeout(timer.current);
+    timer.current = setTimeout(() => setOpenKey(key), SUBMENU_GRACE_MS);
+  };
+  const hover = (key: string) => {
+    clearTimeout(timer.current);
+    if (openKey === null) setOpenKey(key);
+    else if (openKey !== key) later(key);
+  };
+  const openNow = (key: string | null) => {
+    clearTimeout(timer.current);
+    setOpenKey(key);
+  };
   return (
     <>
       {items.map((it) => {
@@ -122,7 +143,18 @@ function MenuItems({ items, onDone }: { items: MenuEntry[]; onDone: () => void }
               {it.label}
             </p>
           );
-        if (it.type === "submenu") return <Submenu key={it.key} entry={it} onDone={onDone} />;
+        if (it.type === "submenu")
+          return (
+            <Submenu
+              key={it.key}
+              entry={it}
+              onDone={onDone}
+              open={openKey === it.key}
+              onHover={() => hover(it.key)}
+              onLeave={() => later(null)}
+              setOpen={(o) => openNow(o ? it.key : null)}
+            />
+          );
         const Icon = it.type === "item" ? it.icon : undefined;
         const danger = it.type === "item" && it.danger;
         return (
@@ -152,8 +184,21 @@ function MenuItems({ items, onDone }: { items: MenuEntry[]; onDone: () => void }
   );
 }
 
-function Submenu({ entry, onDone }: { entry: Extract<MenuEntry, { type: "submenu" }>; onDone: () => void }) {
-  const [open, setOpen] = useState(false);
+function Submenu({
+  entry,
+  onDone,
+  open,
+  onHover,
+  onLeave,
+  setOpen,
+}: {
+  entry: Extract<MenuEntry, { type: "submenu" }>;
+  onDone: () => void;
+  open: boolean;
+  onHover: () => void;
+  onLeave: () => void;
+  setOpen: (open: boolean) => void;
+}) {
   const itemRef = useRef<HTMLDivElement>(null);
   const panelRef = useRef<HTMLDivElement>(null);
   const [side, setSide] = useState<"right" | "left">("right");
@@ -169,7 +214,7 @@ function Submenu({ entry, onDone }: { entry: Extract<MenuEntry, { type: "submenu
   const focusFirst = () => requestAnimationFrame(() => panelRef.current?.querySelector<HTMLElement>(ITEMS)?.focus());
 
   return (
-    <div ref={itemRef} className="relative" onMouseEnter={() => setOpen(true)} onMouseLeave={() => setOpen(false)}>
+    <div ref={itemRef} className="relative" onMouseEnter={onHover} onMouseLeave={onLeave}>
       <button
         type="button"
         role="menuitem"

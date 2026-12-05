@@ -128,7 +128,7 @@ pnpm add marked @tiptap/core @tiptap/react @tiptap/pm @tiptap/starter-kit @tipta
 The package is distributed from Git, by tag:
 
 ```bash
-pnpm add github:coresys-dev/cscl-ui#v2.2.1
+pnpm add github:coresys-dev/cscl-ui#v2.2.2
 ```
 
 ```bash
