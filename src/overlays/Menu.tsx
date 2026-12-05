@@ -242,7 +242,10 @@ function Submenu({
           role="menu"
           className={cn(
             "absolute top-0 min-w-[180px] rounded-lg border border-border bg-surface p-1 shadow-float",
-            side === "right" ? "left-full ml-1" : "right-full mr-1",
+            // the before: strip covers the gap so the pointer never leaves the item on its way in
+            side === "right"
+              ? "left-full ml-1 before:absolute before:inset-y-0 before:-left-2 before:w-2 before:content-['']"
+              : "right-full mr-1 before:absolute before:inset-y-0 before:-right-2 before:w-2 before:content-['']",
           )}
           onKeyDown={(e) => {
             if (e.key === "ArrowLeft" || e.key === "Escape") {
