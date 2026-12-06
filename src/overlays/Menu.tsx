@@ -58,7 +58,8 @@ export function Menu({ x, y, items, onClose, align = "start" }: MenuProps) {
     left = Math.max(EDGE, Math.min(left, window.innerWidth - r.width - EDGE));
     if (top + height > window.innerHeight - EDGE) top = y - height >= EDGE ? y - height : Math.max(EDGE, window.innerHeight - height - EDGE);
     setPos({ left, top, visible: true, maxHeight: r.height > room ? room : undefined });
-    el.querySelector<HTMLElement>(ITEMS)?.focus();
+    // The menu itself takes the focus, not its first item: no row looks selected before ↓/↑ (a lone item looked boxed in).
+    el.focus();
   }, [x, y, align]);
 
   useEffect(() => {
@@ -87,9 +88,10 @@ export function Menu({ x, y, items, onClose, align = "start" }: MenuProps) {
       <div
         ref={ref}
         role="menu"
+        tabIndex={-1}
         // shortcut: a scrolling menu clips its submenus (overflow), fine while long menus have none; upgrade to fixed-positioned submenus if one does.
         style={{ left: pos.left, top: pos.top, maxHeight: pos.maxHeight, overflowY: pos.maxHeight ? "auto" : undefined, visibility: pos.visible ? "visible" : "hidden", transformOrigin: align === "end" ? "top right" : "top left" }}
-        className="animate-menu-in fixed z-50 min-w-[200px] max-w-xs rounded-lg border border-border bg-surface p-1 shadow-float"
+        className="animate-menu-in fixed z-50 min-w-[200px] outline-none max-w-xs rounded-lg border border-border bg-surface p-1 shadow-float"
         onKeyDown={(e) => moveFocus(e, ref.current)}
       >
         <MenuItems items={items} onDone={onClose} />
@@ -107,7 +109,7 @@ function moveFocus(e: React.KeyboardEvent, root: HTMLElement | null) {
   e.preventDefault();
   e.stopPropagation();
   const i = list.indexOf(document.activeElement as HTMLElement);
-  const next = e.key === "ArrowDown" ? (i + 1) % list.length : (i - 1 + list.length) % list.length;
+  const next = e.key === "ArrowDown" ? (i + 1) % list.length : i <= 0 ? list.length - 1 : i - 1;
   list[next]?.focus();
 }
 
