@@ -204,13 +204,19 @@ function Submenu({
   const itemRef = useRef<HTMLDivElement>(null);
   const panelRef = useRef<HTMLDivElement>(null);
   const [side, setSide] = useState<"right" | "left">("right");
+  // Shift up so the panel stays in the window; taller than the window: capped, its list scrolls.
+  const [shift, setShift] = useState<{ top: number; maxHeight?: number }>({ top: 0 });
   const Icon = entry.icon;
 
   useLayoutEffect(() => {
-    if (!open || !itemRef.current || !panelRef.current) return;
+    if (!open) return setShift({ top: 0 }); // measured afresh, uncapped, on the next opening
+    if (!itemRef.current || !panelRef.current) return;
     const item = itemRef.current.getBoundingClientRect();
-    const width = panelRef.current.getBoundingClientRect().width;
+    const { width, height } = panelRef.current.getBoundingClientRect();
     setSide(item.right + width > window.innerWidth - EDGE ? "left" : "right");
+    const room = window.innerHeight - 2 * EDGE;
+    const h = Math.min(height, room);
+    setShift({ top: Math.max(EDGE, Math.min(item.top, window.innerHeight - EDGE - h)) - item.top, maxHeight: height > room ? room : undefined });
   }, [open]);
 
   const focusFirst = () => requestAnimationFrame(() => panelRef.current?.querySelector<HTMLElement>(ITEMS)?.focus());
@@ -242,8 +248,9 @@ function Submenu({
         <div
           ref={panelRef}
           role="menu"
+          style={{ top: shift.top }}
           className={cn(
-            "absolute top-0 min-w-[180px] rounded-lg border border-border bg-surface p-1 shadow-float",
+            "absolute min-w-[180px] rounded-lg border border-border bg-surface shadow-float",
             // the before: strip covers the gap so the pointer never leaves the item on its way in
             side === "right"
               ? "left-full ml-1 before:absolute before:inset-y-0 before:-left-2 before:w-2 before:content-['']"
@@ -260,7 +267,9 @@ function Submenu({
             moveFocus(e, panelRef.current);
           }}
         >
-          <MenuItems items={entry.items} onDone={onDone} />
+          <div className="overflow-y-auto p-1" style={{ maxHeight: shift.maxHeight }}>
+            <MenuItems items={entry.items} onDone={onDone} />
+          </div>
         </div>
       )}
     </div>
